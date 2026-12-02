@@ -4,7 +4,7 @@ from os import path
 DIR = path.dirname(path.abspath(__file__))
 # INSTALL_PACKAGES = open(path.join(DIR, 'requirements.txt')).read().splitlines()
 
-with open(path.join(DIR, 'README.rst'),encoding='utf-8') as f:
+with open(path.join(DIR, 'README_ZH.md'),encoding='utf-8') as f:
     README = f.read()
 
 setup(
