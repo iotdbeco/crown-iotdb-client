@@ -1,98 +1,61 @@
-crown
-======
+Crown IoTDB Adapter
+===================
 
-crown is a simple and small ORM forTDengine(TSDB) 
+Crown provides a Python ORM-style interface for Apache IoTDB through REST v2
+and the Tree data model. A model maps to one device, ordinary fields map to
+measurements, and a primary key maps to the timestamp.
 
-* python 3.0 up
-* tdengine 3.0.0 up with version 0.3.0
-* tdengine 2.0.0 up with version 0.1.7
+Requirements
+------------
 
-Installing
-----------------------
+* Python 3 or newer
+* An IoTDB server with REST v2 enabled
 
-Most users will want to simply install the latest version, hosted on PyPI：
-
-.. code-block:: console
-
-    pip install crown
-
-
-The project is hosted at https://github.com/machine-w/crown and can be installed using git:
+Install the project and its dependencies from this checkout:
 
 .. code-block:: console
 
-    git clone https://github.com/machine-w/crown.git
-    cd crowm
-    python setup.py install
-
+    python -m pip install -e .
 
 Quickstart
--------
-
-Model Definition:
+----------
 
 .. code-block:: python
 
-    from crown import *
-    import datetime
+    from crown import IoTDBDatabase, Model, FloatField, PrimaryKeyField
 
+    db = IoTDBDatabase(
+        'root.sg', host='127.0.0.1', port=18080,
+        user='root', passwd='root', timeout=10,
+        timestamp_precision='ms', row_limit=-1,
+    )
 
-    DATABASENAME = 'taos_test'
-    HOST = 'localhost'
-    PORT = 6041
-    db = TdEngineDatabase(DATABASENAME,host=HOST)
-    # db = TdEngineDatabase(DATABASENAME,host=HOST,port=PORT,user='yourusername',passwd='yourpassword')
+    class Sensor(Model):
+        temperature = FloatField()
+        ts = PrimaryKeyField()
 
-    
-
-    class Meter1(Model):
-        cur = FloatField(db_column='c1')
-        curInt = IntegerField(db_column='c2')
-        curDouble = DoubleField(db_column='c3')
-        desc = BinaryField(db_column='des')
-        class Meta:
-            database = db 
-            db_table = 'meter1'
-
-    class AllField(Model):
-        name_float = FloatField(column_name='n_float') 
-        name_double = DoubleField()
-        name_bigint = BigIntegerField()
-        name_int = IntegerField()
-        name_smallint = SmallIntegerField()
-        name_tinyint = TinyIntegerField()
-        name_nchar = NCharField(max_length=59)
-        name_binary = BinaryField(max_length=3)
-        name_ = BooleanField()
-        dd = PrimaryKeyField()
-        birthday = DateTimeField()
         class Meta:
             database = db
-            db_table = 'all_field'
+            db_table = 'sensor1'
 
-creat database and delete database:
+    db.connect()
+    Sensor.create_table(safe=True)
+    Sensor.insert(temperature=21.5)
+    latest = Sensor.select().desc().one()
 
-.. code-block:: python
+Requests use HTTP Basic authentication. Queries are sent to
+``POST /rest/v2/query``; writes and DDL use ``POST /rest/v2/nonQuery``.
+Parameters are escaped by the adapter. Python ``datetime`` values and primary
+key time strings are converted to Unix timestamps in UTC.
 
-    db.create_database(safe=True)  
-    # db.create_database(safe=True,keep= 100,comp=0,replica=1,quorum=2,blocks=115) 
-    db.drop_database(safe=True) 
+Configuration and limits
+------------------------
 
+The database argument is a Tree path such as ``root.sg``. Set
+``timestamp_precision`` to match the server (``ms``, ``us``, or ``ns``; default
+``ms``). ``row_limit`` defaults to ``-1``, which adds no client-side row limit.
+Each REST write is committed immediately by the server; ``commit`` and
+``rollback`` cannot undo a completed write. This adapter does not implement
+the Table model or transactions spanning multiple REST requests.
 
-alter database:
-
-.. code-block:: python
-
-    db.alter_database(keep= 120,comp=1,replica=1,quorum=1,blocks=156)
-
-
-create drop and exist table：
-
-.. code-block:: python
-
-    Meter1.create_table(safe=True) 
-    # db.create_table(Meter1,safe=True) 
-    Meter1.drop_table(safe=True)
-    # db.drop_table(Meter1,safe=True) 
-    Meter1.table_exists()
-
+Tests use mocked HTTP responses and do not verify connectivity to a live server.

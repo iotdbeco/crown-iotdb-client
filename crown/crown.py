@@ -215,6 +215,8 @@ class Model(metaclass=BaseModel):
         return cls._meta.database.describe_table(cls)
     @classmethod
     def table_exists(cls):
+        if hasattr(cls._meta.database, 'table_exists'):
+            return cls._meta.database.table_exists(cls)
         return cls._meta.db_table[cls._meta.db_table.index('.')+1:] in cls._meta.database.get_tables() or \
                  cls._meta.db_table[cls._meta.db_table.index('.')+1:].lower() in cls._meta.database.get_tables()
         # return cls._meta.db_table in ["%s.%s" % (cls._meta.database.database,x[0]) for x in cls._meta.database.get_tables()]
